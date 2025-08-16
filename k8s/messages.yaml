@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: messages
+  namespace: chat-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: messages
+  template:
+    metadata:
+      labels:
+        app: messages
+    spec:
+      initContainers:
+      - name: wait-for-mongo
+        image: busybox:1.28
+        command: ['sh', '-c', 'until nc -z -w 2 mongo 27017; do echo "Waiting for mongo..."; sleep 2; done']
+      containers:
+        - name: messages
+          image: chat-messages:local
+          ports:
+            - containerPort: 4002
+          env:
+            - name: MONGO_URL
+              value: mongodb://mongo:27017/chatapp
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: messages
+  namespace: chat-app
+spec:
+  selector:
+    app: messages
+  ports:
+    - protocol: TCP
+      port: 4002
+      targetPort: 4002
